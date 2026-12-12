@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f3b34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="休假圖">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>休假圖產生器</title>
+<meta name="description" content="A monthly days-off image generator. Tap dates on a calendar to mark rest days, pick a light or dark theme, and download a ready-made calendar image to post in a LINE official account. Looks like an elegant cream and deep-green printed calendar card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3eee6,#1f2723);--card:light-dark(#fbf8f3,#29332e);--ink:light-dark(#2f3b34,#eee6d6);--sub:light-dark(#7d7160,#b9ab90);--gold:light-dark(#a8865a,#c4a876);--line:light-dark(#ddd2bf,#3b4740);--green:#2f3b34}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif TC","Noto Serif CJK TC",serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1100px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 8px calc(18px + env(safe-area-inset-left))}
+h1{font-size:34px;line-height:1.1;font-weight:600;margin:0 0 6px}
+header p{margin:0;color:var(--sub)}
+main{max-width:1100px;margin:0 auto;padding:12px calc(18px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.nav b{font-size:22px;font-weight:600}
+.nav button,.seg button,.act button{min-height:44px;border:1px solid var(--line);background:transparent;border-radius:10px;padding:0 14px;cursor:pointer}
+.nav button{width:44px;font-size:20px}
+.wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.wk span{color:var(--gold);font-size:14px;padding:4px 0}
+.days button{position:relative;z-index:0;isolation:isolate;aspect-ratio:1;min-height:44px;border:0;border-radius:50%;background:transparent;font-size:17px;cursor:pointer}
+.days button:hover{background:var(--line)}
+.days button.on{position:relative;font-weight:600}
+.days button.on::before,.days button.on::after{content:"";position:absolute;left:22%;right:22%;top:50%;height:3px;border-radius:2px;background:#b45a4b;transform:rotate(45deg);z-index:-1}
+.days button.on::after{transform:rotate(-45deg)}
+.count{margin:10px 0 0;color:var(--sub);font-size:14px}
+label{display:block;font-size:14px;color:var(--sub);margin:16px 0 6px}
+input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;padding:8px 12px;font-size:16px}
+.seg{display:flex;gap:8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.act .main{background:var(--green);color:#eee6d6;border-color:var(--green);font-weight:600;padding:0 20px}
+.msg{font-size:14px;color:var(--sub);margin:8px 0 0;min-height:1.4em}
+.pv{display:grid;gap:10px;justify-items:center}
+.pv img{width:100%;max-width:520px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.12);background:var(--line);aspect-ratio:1080/1350}
+.pv p{margin:0;font-size:14px;color:var(--sub);text-align:center}
+details{margin-top:16px;font-size:15px}
+summary{cursor:pointer;color:var(--gold)}
+ol{padding-inline-start:1.3em;margin:8px 0 0}
+</style>
+<header>
+<h1>休假圖產生器</h1>
+<p>點選休假日（會打上叉叉），右邊會即時產生可以直接放進 LINE 的休假圖。</p>
+</header>
+<main>
+<section class="panel">
+<div class="nav"><button id="prev" aria-label="上個月">‹</button><b id="mon"></b><button id="next" aria-label="下個月">›</button></div>
+<div class="wk"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+<div class="days" id="days"></div>
+<p class="count" id="count"></p>
+<label>配色</label>
+<div class="seg"><button id="t-linen" aria-pressed="true">米白</button><button id="t-ink" aria-pressed="false">墨綠</button></div>
+<label for="hours">服務時間</label>
+<input type="text" id="hours" value="12:00 – 24:00">
+<label for="note">備註（選填，例如：12/24 提早至 20:00 結束）</label>
+<input type="text" id="note" maxlength="30">
+<div class="act"><button class="main" id="dl">儲存圖片</button><button id="clear">清除本月</button></div>
+<p class="msg" id="msg"></p>
+<details><summary>每月更新步驟</summary><ol><li>點選這個月的休假日。</li><li>按「儲存圖片」，在跳出的選單選「儲存影像」存進相簿（或長按預覽圖儲存）。</li><li>到 LINE 官方帳號後台的「自動回應訊息」，打開「本月休假」，把圖片換成新的這張。</li></ol></details>
+</section>
+<section class="pv">
+<img id="pv" alt="休假圖預覽">
+<p id="tip">也可以長按圖片直接儲存</p>
+</section>
+</main>
+<canvas id="cv" width="1080" height="1350" hidden></canvas>
+<script>
+{
+const $=id=>document.getElementById(id);
+const WD=['日','一','二','三','四','五','六'];
+const TH={
+ linen:{t:'#f5f0e8',b:'#ece4d7',ink:'#343a34',sub:'#847864',acc:'#aa8c60',line:'#cdc0aa',dot:'#2f3b34',dotTx:'#eee6d6',x:'#b45a4b'},
+ ink:{t:'#2c3630',b:'#202824',ink:'#eee6d6',sub:'#beaa84',acc:'#c4a876',line:'#566258',dot:'#c4a876',dotTx:'#202824',x:'#e08f7e'}
+};
+const SEED={'2026-12':[16,17,23,24,26,30,31]};
+const now=new Date();
+let y=now.getFullYear(),m=now.getMonth()+1,theme='linen',off=new Set();
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const key=()=>`offgen:${y}-${String(m).padStart(2,'0')}`;
+const prefs=store.get('offgen:prefs')||{};
+if(prefs.theme)theme=prefs.theme;
+if(prefs.hours)$('hours').value=prefs.hours;
+const FONT='"Noto Serif TC","Noto Serif CJK TC",serif';
+
+function load(){
+ const k=key(),s=store.get(k);
+ off=new Set(s&&s.days?s.days:(SEED[k.slice(7)]||[]));
+ $('note').value=s&&s.note?s.note:'';
+}
+function save(){store.set(key(),{days:[...off],note:$('note').value});store.set('offgen:prefs',{theme,hours:$('hours').value})}
+
+function picker(){
+ $('mon').textContent=`${y} 年 ${m} 月`;
+ const first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
+ let h='';for(let i=0;i<first;i++)h+='<span></span>';
+ for(let d=1;d<=n;d++)h+=`<button data-d="${d}" class="${off.has(d)?'on':''}" aria-pressed="${off.has(d)}">${d}</button>`;
+ $('days').innerHTML=h;
+ $('count').textContent=off.size?`已選 ${off.size} 天休假`:'還沒有選休假日';
+ $('t-linen').setAttribute('aria-pressed',theme==='linen');$('t-ink').setAttribute('aria-pressed',theme==='ink');
+}
+
+function spaced(c,t,x,yy,sp){const w=[...t].map(ch=>c.measureText(ch).width);const tot=w.reduce((a,b)=>a+b,0)+sp*(w.length-1);let cx=x-tot/2;c.textAlign='left';[...t].forEach((ch,i)=>{c.fillText(ch,cx,yy);cx+=w[i]+sp});c.textAlign='center'}
+
+function render(){
+ const c=$('cv').getContext('2d'),W=1080,H=1350,p=TH[theme];
+ const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,p.t);g.addColorStop(1,p.b);c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.strokeStyle=p.line;c.lineWidth=2;c.strokeRect(44,44,W-88,H-88);
+ c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle=p.acc;c.font=`400 30px ${FONT}`;spaced(c,`DAYS OFF · ${y}`,W/2,140,8);
+ c.fillStyle=p.ink;c.font=`500 112px ${FONT}`;c.fillText(`${m}月休假`,W/2,232);
+ const dy=318;c.strokeStyle=p.acc;c.lineWidth=2;c.beginPath();c.moveTo(W/2-130,dy);c.lineTo(W/2-22,dy);c.moveTo(W/2+22,dy);c.lineTo(W/2+130,dy);c.stroke();
+ c.fillStyle=p.acc;c.beginPath();c.moveTo(W/2,dy-9);c.lineTo(W/2+9,dy);c.lineTo(W/2,dy+9);c.lineTo(W/2-9,dy);c.fill();
+ const x0=110,cw=(W-220)/7,first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate(),rows=Math.ceil((first+n)/7),gy=448,noteH=$('note').value.trim()?50:0,rh=Math.min(116,(1196-gy-162-noteH)/rows);
+ c.font=`500 32px ${FONT}`;c.fillStyle=p.acc;WD.forEach((w,i)=>c.fillText(w,x0+cw*(i+.5),388));
+ c.strokeStyle=p.line;c.lineWidth=1;c.beginPath();c.moveTo(x0,418);c.lineTo(W-x0,418);c.stroke();
+ for(let d=1;d<=n;d++){const i=first+d-1,cx=x0+cw*((i%7)+.5),cy=gy+rh*(Math.floor(i/7)+.5);
+  if(off.has(d)){c.strokeStyle=p.x;c.lineWidth=4;c.lineCap='round';const r=Math.min(33,rh*.36);c.beginPath();c.moveTo(cx-r,cy-r);c.lineTo(cx+r,cy+r);c.moveTo(cx+r,cy-r);c.lineTo(cx-r,cy+r);c.stroke();
+   c.fillStyle=p.ink;c.font=`600 38px ${FONT}`;c.fillText(d,cx,cy+2)}
+  else{c.fillStyle=p.ink;c.font=`400 38px ${FONT}`;c.fillText(d,cx,cy+2)}}
+ let cy=gy+rh*rows+46;
+ if(!off.size){c.font=`400 32px ${FONT}`;c.fillStyle=p.sub;c.fillText('本月無休假',W/2,cy);cy+=50}
+ else{c.fillStyle=p.x;c.font=`500 32px ${FONT}`;c.fillText('✕ 為休假日',W/2,cy);cy+=54}
+ const note=$('note').value.trim();
+ if(note){c.fillStyle=p.acc;c.font=`500 32px ${FONT}`;c.fillText(note,W/2,cy+4);cy+=50}
+ const fy=cy+62;
+ c.strokeStyle=p.line;c.lineWidth=1;c.beginPath();c.moveTo(W/2-200,fy-36);c.lineTo(W/2+200,fy-36);c.stroke();
+ c.fillStyle=p.ink;c.font=`400 30px ${FONT}`;c.fillText(`服務時間 ${$('hours').value.trim()}`,W/2,fy);
+ c.fillStyle=p.sub;c.font=`400 26px ${FONT}`;c.fillText('預約請點選單「我要預約」',W/2,fy+44);
+ $('pv').src=$('cv').toDataURL('image/png');
+}
+window.offgenRender=(yy,mm,days,th)=>{y=yy;m=mm;off=new Set(days);if(th)theme=th;render();return $('cv').toDataURL('image/png')};
+
+function all(){picker();render()}
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.d;off.has(d)?off.delete(d):off.add(d);save();all()});
+$('prev').onclick=()=>{if(--m<1){m=12;y--}load();all()};
+$('next').onclick=()=>{if(++m>12){m=1;y++}load();all()};
+$('t-linen').onclick=()=>{theme='linen';save();all()};
+$('t-ink').onclick=()=>{theme='ink';save();all()};
+$('hours').oninput=()=>{save();render()};
+$('note').oninput=()=>{save();render()};
+$('clear').onclick=()=>{off.clear();$('note').value='';save();all()};
+load();all();
+const sample='DAYS OFF·0123456789月休假日一二三四五六服務時間預約請點選單「我要」本無（）、–:提早至結束';
+Promise.all(['400','500','600'].map(w=>document.fonts.load(`${w} 40px "Noto Serif TC"`,sample))).then(render,()=>{});
+document.fonts.ready.then(render);
+$('dl').onclick=()=>{$('cv').toBlob(async b=>{const name=`休假_${y}-${String(m).padStart(2,'0')}.png`,f=new File([b],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent='已下載'},'image/png')};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
